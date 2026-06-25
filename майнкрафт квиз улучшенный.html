@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft English Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mc-green: #5aa83d;
+            --mc-dirt: #7a5a34;
+            --mc-stone: #8b8b8b;
+            --mc-stone-shadow: #404040;
+            --mc-stone-light: #c6c6c6;
+            --mc-sky: #72a1ff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Press Start 2P', cursive;
+            background: var(--mc-sky);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            background-image: url('https://i.yapx.ru/d4Tyz.jpg');
+                linear-gradient(transparent 70%, var(--mc-green) 70%, var(--mc-green) 75%, var(--mc-dirt) 75%);
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 4px solid #000;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            image-rendering: pixelated;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 10px;
+        }
+
+        #progress-container {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border: 2px solid var(--mc-stone);
+            margin-bottom: 20px;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #3cf03c;
+            transition: width 0.3s;
+        }
+
+        #timer-container {
+            width: 100%;
+            height: 10px;
+            background: #222;
+            margin-bottom: 20px;
+        }
+
+        #timer-fill {
+            width: 100%;
+            height: 100%;
+            background: #ff0000;
+        }
+
+        .question-text {
+            font-size: 18px;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            min-height: 60px;
+            color:#fae7b5
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* 3D Minecraft Button Styles */
+        .btn {
+            background: var(--mc-stone);
+            border: none;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            color: white;
+            padding: 15px;
+            font-size: 12px;
+            position: relative;
+            box-shadow: 
+                inset -4px -4px 0px 0px var(--mc-stone-shadow),
+                inset 4px 4px 0px 0px var(--mc-stone-light),
+                0px 6px 0px 0px #222;
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 
+                inset -4px -4px 0px 0px var(--mc-stone-shadow),
+                inset 4px 4px 0px 0px var(--mc-stone-light),
+                0px 2px 0px 0px #222;
+        }
+
+        .btn:hover {
+            background: #999;
+        }
+
+        /* Steve Feedback Animation */
+        #steve-popup {
+            position: absolute;
+            bottom: -150px;
+            right: 20px;
+            width: 100px;
+            height: 100px;
+            background: url('https://i.yapx.ru/d4OyX.png') no-repeat center/contain;
+            transition: bottom 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            display: none;
+        }
+
+        #steve-popup.active {
+            display: block;
+            bottom: 20px;
+        }
+
+        #steve-bubble {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            background: white;
+            color: black;
+            padding: 5px;
+            font-size: 8px;
+            border: 2px solid black;
+            width: 100px;
+        }
+
+        /* Screens */
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .game-over { color: #ff0000; font-size: 40px; }
+        .victory { color: #ffff00; font-size: 40px; }
+
+        @media (max-width: 600px) {
+            .answers { grid-template-columns: 1fr; }
+            .question-text { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Main Quiz Screen -->
+        <div id="quiz-screen" class="screen active">
+            <div class="stats">
+                <span>LVL: <span id="lvl-num">1</span>/15</span>
+                <span>EXP: <span id="score-num">0</span></span>
+            </div>
+            <div id="progress-container"><div id="progress-bar"></div></div>
+            <div id="timer-container"><div id="timer-fill"></div></div>
+            
+            <div class="question-text" id="q-text">Загрузка...</div>
+            <div class="answers" id="ans-box"></div>
+
+            <div id="steve-popup">
+                <div id="steve-bubble">Good job!</div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="death-screen" class="screen">
+            <h1 class="game-over">YOU DIED!</h1>
+            <p style="margin: 30px 0;">Steve was slain by Grammar</p>
+            <button class="btn" onclick="startGame()" style="background:var(--mc-dirt)">Respawn</button>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="win-screen" class="screen">
+            <h1 class="victory">VICTORY!</h1>
+            <p style="margin: 30px 0;">Level Max Reached!</p>
+            <button class="btn" onclick="startGame()">Play Again</button>
+        </div>
+    </div>
+
+    <!-- Sounds (Using web audio synthesized or public short links) -->
+    <audio id="snd-hit" src="https://freesound.org/data/previews/214/214436_3559190-lq.mp3"></audio> <!-- hit -->
+    <audio id="snd-level" src="https://freesound.org/data/previews/320/320655_5260872-lq.mp3"></audio> <!-- orb -->
+    <audio id="snd-die" src="https://freesound.org/data/previews/159/159392_2148766-lq.mp3"></audio> <!-- fall -->
+
+    <script>
+        const questions = [
+            { q: "I ___ 7 years old.", a: ["am", "is", "are"], c: 0 },
+      { q: "She ___ my friend.", a: ["am", "is", "are"], c: 1 },
+      { q: "They ___ happy today.", a: ["am", "is", "are"], c: 2 },
+
+      { q: "A creeper ___ got no arms.", a: ["have", "has", "can"], c: 1 },
+      { q: "I ___ got a sword.", a: ["have", "has", "am"], c: 0 },
+      { q: "Steve ___ got a house.", a: ["have", "has", "is"], c: 1 },
+
+      { q: "Fish ___ swim.", a: ["can", "can't", "has"], c: 0 },
+      { q: "A pig ___ fly.", a: ["can", "can't", "doesn't"], c: 1 },
+      { q: "Birds ___ sing.", a: ["can", "can't", "are"], c: 0 },
+
+      { q: "Steve ___ apples.", a: ["like", "likes", "liking"], c: 1 },
+      { q: "I ___ bananas.", a: ["like", "likes", "am"], c: 0 },
+      { q: "Alex ___ pizza.", a: ["like", "likes", "have"], c: 1 },
+
+      { q: "I ___ spiders.", a: ["don't like", "doesn't like", "can't"], c: 0 },
+      { q: "He ___ carrots.", a: ["don't like", "doesn't like", "doesn't likes"], c: 1 },
+      { q: "We ___ scary monsters.", a: ["don't like", "doesn't like", "am not"], c: 0 }
+    ];
+
+        let currentQ = 0;
+        let score = 0;
+        let timer;
+        let timeLeft;
+        const TIME_LIMIT = 15;
+
+        function startGame() {
+            currentQ = 0;
+            score = 0;
+            showScreen('quiz-screen');
+            loadQuestion();
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function loadQuestion() {
+            if (currentQ >= questions.length) {
+                showScreen('win-screen');
+                return;
+            }
+
+            const data = questions[currentQ];
+            document.getElementById('q-text').textContent = data.q;
+            document.getElementById('lvl-num').textContent = currentQ + 1;
+            document.getElementById('score-num').textContent = score;
+            
+            const ansBox = document.getElementById('ans-box');
+            ansBox.innerHTML = '';
+            
+            data.a.forEach((ans, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.textContent = ans;
+                btn.onclick = () => checkAnswer(i);
+                ansBox.appendChild(btn);
+            });
+
+            updateProgress();
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = TIME_LIMIT;
+            const fill = document.getElementById('timer-fill');
+            
+            timer = setInterval(() => {
+                timeLeft -= 0.1;
+                const percent = (timeLeft / TIME_LIMIT) * 100;
+                fill.style.width = percent + '%';
+                
+                if (timeLeft <= 0) {
+                    gameOver();
+                }
+            }, 100);
+        }
+
+        function checkAnswer(idx) {
+            clearInterval(timer);
+            const correct = questions[currentQ].c;
+            
+            if (idx === correct) {
+                playSound('snd-level');
+                score += 100;
+                showSteve();
+                currentQ++;
+                setTimeout(loadQuestion, 1500);
+            } else {
+                gameOver();
+            }
+        }
+
+        function showSteve() {
+            const steve = document.getElementById('steve-popup');
+            steve.classList.add('active');
+            setTimeout(() => steve.classList.remove('active'), 1200);
+        }
+
+        function updateProgress() {
+            const percent = (currentQ / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = percent + '%';
+        }
+
+        function gameOver() {
+            clearInterval(timer);
+            playSound('snd-die');
+            showScreen('death-screen');
+        }
+
+        function playSound(id) {
+            const s = document.getElementById(id);
+            s.currentTime = 0;
+            s.play().catch(() => {}); // Игнорируем ошибку автоплея браузера
+        }
+
+        // Init
+        window.onload = startGame;
+    </script>
+</body>
+</html>
